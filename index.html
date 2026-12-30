@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Happy New Year</title>
+<meta name="description" content="Tap to open.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://leks214.github.io/happy-new-year/">
+<meta property="og:title" content="Happy New Year">
+<meta property="og:description" content="Tap to open.">
+<meta property="og:image" content="https://leks214.github.io/happy-new-year/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: dark;
+    --font: "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+    --cream: #fff0d4;
+    --pink: #ff4fa3;
+  }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
+  body {
+    color-scheme: dark;
+    color: var(--cream);
+    font-family: var(--font);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  #stage { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+
+  #bouquet { position: absolute; }
+  #bouquet > * {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    object-fit: contain; pointer-events: none;
+  }
+  #bouquet video { opacity: 0; }
+  #bouquet video.on { opacity: 1; }
+
+  #sky { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+  button {
+    position: absolute; min-height: 44px; min-width: 44px; cursor: pointer;
+    font-family: var(--font); color: var(--cream);
+    border-radius: 999px; background: rgba(20, 4, 14, .82);
+  }
+  button:focus-visible { outline: 3px solid #ffd27a; outline-offset: 4px; }
+  button[hidden], #load[hidden] { display: none; }
+
+  #open {
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 16px 34px; font-size: 19px; letter-spacing: .06em; white-space: nowrap;
+    border: 1px solid var(--pink);
+    box-shadow: 0 0 22px rgba(255, 79, 163, .45), inset 0 0 14px rgba(255, 79, 163, .25);
+  }
+  #open:disabled { cursor: default; opacity: .55; box-shadow: none; }
+  #again {
+    padding: 0 18px; font-size: 13px; border: 1px solid rgba(255, 184, 198, .45);
+    color: #ffd9e0; white-space: nowrap;
+  }
+
+  #load {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, 44px);
+    width: 180px; text-align: center; font-size: 12px; color: #d8a9b8;
+  }
+  #bar { height: 2px; background: rgba(255, 184, 198, .18); margin-bottom: 8px; }
+  #fill { height: 100%; width: 0; background: var(--pink); }
+
+  /* The paper tag */
+  #string { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .5s .5s; }
+  #string.on { opacity: 1; }
+  #note {
+    position: absolute; visibility: hidden; box-sizing: border-box;
+    width: 150px; height: 100px; transform-origin: 14% 8%; transform: rotate(-6deg);
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .7));
+  }
+  #note.on { visibility: visible; animation: swing 1.7s cubic-bezier(.3, .7, .4, 1) both; }
+  #paper {
+    width: 100%; height: 100%; box-sizing: border-box; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding-left: 6%;
+    background: linear-gradient(150deg, #fffaf0, #f4e6cb);
+    color: #6e1230;
+    clip-path: polygon(16% 0, 100% 0, 100% 100%, 16% 100%, 0 76%, 0 24%);
+  }
+  #paper::before {   /* the hole for the string */
+    content: ""; position: absolute; left: 8%; top: 50%; width: 9px; height: 9px; margin: -5px 0 0 -4px;
+    border-radius: 50%; background: #14040c; box-shadow: 0 0 0 2px #c9a46a;
+  }
+  #note b { font-size: 42px; line-height: 1.1; font-weight: 700; }
+  #note span { font-size: 15px; white-space: pre; }
+  @keyframes swing {
+    0%   { opacity: 0; transform: translate(46px, -30px) rotate(38deg); }
+    30%  { opacity: 1; transform: translate(0, 0) rotate(-20deg); }
+    50%  { transform: rotate(6deg); }
+    68%  { transform: rotate(-11deg); }
+    84%  { transform: rotate(-3deg); }
+    100% { opacity: 1; transform: rotate(-6deg); }
+  }
+
+  /* Shown only if the script never gets going: a finished, readable page */
+  body:not(.live) #bouquet { top: 16%; left: 0; width: 100%; height: 66%; }
+  body:not(.live) button, body:not(.live) #load, body:not(.live) #string { display: none; }
+  body:not(.live) h1 {
+    position: absolute; top: 4%; left: 0; right: 0; width: auto; height: auto; overflow: visible; clip-path: none;
+    white-space: normal; text-align: center; font-size: 9vmin; text-shadow: 0 0 18px var(--pink);
+    animation: late .6s 2.5s both;
+  }
+  body:not(.live) #note { visibility: visible; left: 50%; bottom: 3%; margin-left: -70px; width: 140px; height: 92px; animation: late .6s 2.5s both; }
+  body:not(.live) #bouquet img { animation: late .6s 2.5s both; }
+  @keyframes late { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    #note.on { animation: none; }
+    #string { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="bouquet" aria-hidden="true">
+    <img id="still" src="end.jpg" alt="">
+    <video id="grow" muted playsinline preload="auto" disableremoteplayback></video>
+    <video id="loop" muted playsinline preload="auto" loop disableremoteplayback></video>
+  </div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <h1 class="sr">Happy New Year!</h1>
+  <svg id="string" aria-hidden="true"><path fill="none" stroke="#c9a46a" stroke-width="1.6" stroke-linecap="round"/></svg>
+  <div id="note"><div id="paper"><b>.0.</b><span>from: leks</span></div></div>
+  <button id="open" type="button" disabled>Tap to open</button>
+  <div id="load"><div id="bar"><div id="fill"></div></div><span id="bytes"></span></div>
+  <button id="again" type="button" hidden>Play again</button>
+</main>
+<script>
+{
+  'use strict';
+
+  /* ---------- settings ---------- */
+  const ASPECT = 864 / 1040;          // shape of the clips
+  const GROW = 15, LOOP = 6;          // clip lengths, seconds
+  const T_WORDS = 16.2, T_NOTE = 20, T_AGAIN = 22;
+  const COLOURS = ['#ff4fa3', '#ff7a66', '#ffb8c6', '#fff0d4', '#d92b55', '#ffc75e'];
+  const PINK = 0, CORAL = 1, BLUSH = 2, CREAM = 3, WINE = 4, GOLD = 5;
+  const GLYPHS = '.:-=+*#%@';
+  const FONT = '"Cascadia Mono", "Cascadia Code", Consolas, Menlo, monospace';
+
+  const $ = id => document.getElementById(id);
+  const still = $('still'), grow = $('grow'), loop = $('loop'), sky = $('sky');
+  const note = $('note'), string = $('string'), openButton = $('open'), againButton = $('again');
+  const loadBox = $('load'), fill = $('fill'), bytes = $('bytes');
+  const ctx = sky.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---------- state ---------- */
+  let W = 0, H = 0, DPR = 1, L = null;   // viewport and layout
+  let running = false;                   // the show has been opened
+  let t = 0;                             // show time, seconds
+  let wall = 0;                          // for twinkling
+  let last = 0, raf = 0;
+  let videoFailed = false, loopStarted = false, loopFailed = false, loopReady = false;
+  let lastVideoTime = -1;
+
+  /* ---------- seeded random, so a seek always shows the same show ---------- */
+  let seed = 1;
+  function rand() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  }
+  const between = (a, b) => a + (b - a) * rand();
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ---------- glyph sprites: tinted and glowing, drawn once ---------- */
+  const SPRITE = 64, EM = 44;            // sprite size and the font size inside it
+  let sprites = [];
+  const tint = hex => '#' + [1, 3, 5].map(i => {
+    const v = parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(v + (255 - v) * .5).toString(16).padStart(2, '0');
+  }).join('');
+  /* sprites 0-5 are the colours, 6-11 the same colours paler */
+  function makeSprites() {
+    makeFlashes();
+    sprites = COLOURS.concat(COLOURS.map(tint)).map(colour => [...GLYPHS].map(ch => {
+      const c = document.createElement('canvas');
+      c.width = c.height = SPRITE;
+      const g = c.getContext('2d');
+      g.font = '700 ' + EM + 'px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = colour;
+      g.shadowColor = colour;
+      g.shadowBlur = 9;
+      g.globalAlpha = .7;
+      g.fillText(ch, SPRITE / 2, SPRITE / 2);      // soft glow
+      g.globalAlpha = 1;
+      g.shadowBlur = 0;
+      g.fillText(ch, SPRITE / 2, SPRITE / 2);      // crisp character on top
+      return c;
+    }));
+  }
+  /* size is the font size on screen, in CSS px */
+  function glyph(g, colour, index, x, y, size) {
+    const s = size * SPRITE / EM;
+    g.drawImage(sprites[colour][index], x - s / 2, y - s / 2, s, s);
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    W = window.innerWidth || document.documentElement.clientWidth;
+    H = window.innerHeight || document.documentElement.clientHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    sky.width = Math.round(W * DPR);
+    sky.height = Math.round(H * DPR);
+
+    const side = H < 560 && W > H * 1.3;           // phone held sideways
+    const lines = side || W < 600 ? ['Happy', 'New Year!'] : ['Happy New Year!'];
+    const measure = document.createElement('canvas').getContext('2d');
+    measure.font = '700 100px ' + FONT;
+    const widest = Math.max(...lines.map(s => measure.measureText(s).width));
+
+    let nh = Math.round(clamp(Math.min(H * .125, W * .25), 76, 140));
+    let nw = Math.round(nh * 1.5);
+    let v, words, tag, again;
+
+    if (side) {
+      const vh = H - 2, vw = vh * ASPECT;
+      const column = Math.min(W - vw - 24, 440);
+      const x = (W - vw - 8 - column) / 2;
+      v = { x, y: 2, w: vw, h: vh };
+      const size = Math.min(column * .94 / widest * 100, H * .2);
+      words = { x: x + vw + 8 + column / 2, y: H * .09, size, lines };
+      nh = Math.round(clamp(H * .26, 76, 120));
+      nw = Math.round(nh * 1.5);
+      tag = { x: x + vw + 28, y: H - nh - Math.max(22, H * .1) };
+      again = { right: 10, bottom: 8 };
+    } else {
+      const size = Math.min(W * .93 / widest * 100, H * (lines.length > 1 ? .105 : .115));
+      const wide = lines.length === 1;
+      const top = Math.max(10, H * (wide ? .075 : .02));
+      // The clip has black margins, so on phones it may run a little past the sides.
+      const widest_v = wide ? W : W * 1.1;
+      const gh = size * 1.08 * lines.length;
+      // The top tenth of the clip is empty sky, so the words may sit over it.
+      const OVER = .09;
+      const room = H - top - gh;
+      let vh = Math.min((room - 4) / (1 - OVER), widest_v / ASPECT);
+      let vw = vh * ASPECT;
+      // Is there space for the tag in the empty corner right of the stems?
+      const corner = (W - vw) / 2 + vw * .8 + nw + 10 <= W;
+      if (!corner) {
+        vh = Math.min((room - nh - 18) / (1 - OVER), widest_v / ASPECT);
+        vw = vh * ASPECT;
+      }
+      const used = top + gh + vh * (1 - OVER) + (corner ? 4 : nh + 18);
+      const spare = Math.max(0, H - used);
+      const y0 = top + spare * .6;
+      v = { x: (W - vw) / 2, y: y0 + gh - vh * OVER, w: vw, h: vh };
+      words = { x: W / 2, y: y0, size, lines };
+      if (corner) {
+        tag = { x: Math.min(W - nw - 10, v.x + vw * .82), y: Math.min(H - nh - 14, v.y + vh - nh - vh * .03) };
+      } else {
+        tag = { x: Math.min(W - nw - 14, W / 2 + W * .06), y: Math.min(H - nh - 8, v.y + vh + 4) };
+      }
+      again = { left: 10, bottom: Math.max(10, corner ? 10 : H - (tag.y + nh / 2 + 22)) };
+    }
+    words.h = words.size * 1.08 * words.lines.length;
+    words.w = widest * words.size / 100;
+    L = { side, v, words, tag: { x: tag.x, y: tag.y, w: nw, h: nh } };
+
+    Object.assign($('bouquet').style, { left: v.x + 'px', top: v.y + 'px', width: v.w + 'px', height: v.h + 'px' });
+    Object.assign(note.style, { left: tag.x + 'px', top: tag.y + 'px', width: nw + 'px', height: nh + 'px' });
+    note.querySelector('b').style.fontSize = Math.round(nh * .43) + 'px';
+    note.querySelector('span').style.fontSize = Math.max(12, Math.round(nh * .15)) + 'px';
+    againButton.style.left = again.left != null ? again.left + 'px' : 'auto';
+    againButton.style.right = again.right != null ? again.right + 'px' : 'auto';
+    againButton.style.bottom = again.bottom + 'px';
+
+    // String from the ribbon to the hole in the tag.
+    const hx = tag.x + nw * .09, hy = tag.y + nh * .5 - nw * .03;
+    const bx = v.x + v.w * .56, by = v.y + v.h * .87;
+    string.firstElementChild.setAttribute('d',
+      `M${bx},${by} C${bx + (hx - bx) * .35},${Math.max(by, hy) + 18} ${hx - 26},${hy + 22} ${hx},${hy}`);
+
+    buildWords();
+    makeStars();
+  }
+
+  /* ---------- faint character stars ---------- */
+  let stars = [];
+  function makeStars() {
+    let s = 7;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const n = Math.round(clamp(W * H / 11000, 30, 110));
+    stars = Array.from({ length: n }, () => ({
+      x: r() * W, y: r() * H, g: [0, 0, 0, 1, 4, 5][r() * 6 | 0],
+      c: r() < .7 ? CREAM : BLUSH, size: 7 + r() * 6, phase: r() * 6.28, speed: .5 + r()
+    }));
+  }
+  function drawStars() {
+    for (const s of stars) {
+      // no stars over the flowers
+      const v = L.v;
+      if (running && s.x > v.x + v.w * .1 && s.x < v.x + v.w * .9 && s.y > v.y + v.h * .12) continue;
+      ctx.globalAlpha = .2 + .15 * Math.sin(wall * s.speed + s.phase);
+      glyph(ctx, s.c, s.g, s.x, s.y, s.size);
+    }
+  }
+
+  /* ---------- the greeting, made of characters ---------- */
+  let dots = [], wordsLayer = null, origins = [];
+  function buildWords() {
+    const { x, y, size, lines, w, h } = L.words;
+    const pad = 24;
+    const ox = x - w / 2 - pad, oy = y - pad;
+    const cw = Math.ceil(w + pad * 2), ch = Math.ceil(h + pad * 2);
+
+    const paint = (g, style) => {
+      g.font = '700 ' + size + 'px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = style;
+      lines.forEach((line, i) => g.fillText(line, x - ox, y - oy + size * 1.08 * (i + .5)));
+    };
+
+    // Sample the letter shapes on a small grid: one character per cell.
+    const mask = document.createElement('canvas');
+    mask.width = cw; mask.height = ch;
+    const m = mask.getContext('2d', { willReadFrequently: true });
+    paint(m, '#fff');
+    const data = m.getImageData(0, 0, cw, ch).data;
+    const cell = clamp(size / 15, 3.7, 7.8);
+    let s = 99;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+    origins = [];
+    lines.forEach((line, i) => {
+      for (const f of lines.length > 1 ? [.22, .78] : [.14, .38, .62, .86]) {
+        origins.push({ x: x - w / 2 + w * f, y: y + size * 1.08 * (i + .5) });
+      }
+    });
+
+    dots = [];
+    for (let py = cell / 2; py < ch; py += cell) {
+      for (let px = cell / 2; px < cw; px += cell) {
+        if (data[((py | 0) * cw + (px | 0)) * 4 + 3] < 130) continue;
+        const tx = ox + px, ty = oy + py;
+        let best = origins[0];
+        for (const o of origins) {
+          if (Math.hypot(o.x - tx, (o.y - ty) * 2) < Math.hypot(best.x - tx, (best.y - ty) * 2)) best = o;
+        }
+        const roll = r(), a = r() * 6.283, reach = (.35 + r() * .65) * Math.max(70, size * 1.7);
+        dots.push({
+          tx, ty, from: best,
+          cx: best.x + Math.cos(a) * reach * 1.5, cy: best.y + Math.sin(a) * reach,
+          colour: roll < .68 ? CREAM : roll < .86 ? BLUSH : roll < .93 ? GOLD : PINK,
+          g: [5, 6, 6, 7, 7, 8][r() * 6 | 0],
+          size: cell * 1.7,
+          delay: r() * .35, time: 1.3 + r() * .9
+        });
+      }
+    }
+
+    // The finished greeting, drawn once and then reused every frame.
+    wordsLayer = { canvas: document.createElement('canvas'), x: ox, y: oy, w: cw, h: ch };
+    wordsLayer.canvas.width = cw * DPR; wordsLayer.canvas.height = ch * DPR;
+    const g = wordsLayer.canvas.getContext('2d');
+    g.scale(DPR, DPR);
+    g.shadowColor = '#000';          // dark halo keeps the letters clear of sparks
+    g.shadowBlur = 14 * DPR;
+    paint(g, 'rgba(0,0,0,.55)');
+    g.shadowColor = '#ff4fa3';
+    g.shadowBlur = 12 * DPR;
+    paint(g, 'rgba(255,150,185,.34)');
+    g.shadowBlur = 0;
+    for (const d of dots) glyph(g, d.colour, d.g, d.tx - ox, d.ty - oy, d.size);
+  }
+
+  function drawWords() {
+    if (t < T_WORDS || !wordsLayer) return;
+    const settled = T_WORDS + 2.55;
+    if (t < settled) {
+      for (const d of dots) {
+        const u = (t - T_WORDS - d.delay) / d.time;
+        if (u < 0) continue;
+        const e = u >= 1 ? 1 : u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        const out = 1 - Math.pow(1 - Math.min(1, u * 1.6), 3);      // first fly outwards
+        const sx = d.from.x + (d.cx - d.from.x) * out, sy = d.from.y + (d.cy - d.from.y) * out;
+        const px = sx + (d.tx - sx) * e, py = sy + (d.ty - sy) * e;
+        ctx.globalAlpha = 1;
+        glyph(ctx, d.colour, d.g, px, py, d.size * (1 + .25 * (1 - e)));
+      }
+    }
+    const fade = clamp((t - (settled - .5)) / .5, 0, 1);
+    if (fade > 0) {
+      ctx.globalAlpha = fade;
+      ctx.drawImage(wordsLayer.canvas, wordsLayer.x, wordsLayer.y, wordsLayer.w, wordsLayer.h);
+      if (!reduced.matches && dots.length) {        // shimmer: a few letters' characters glint
+        const n = Math.min(46, dots.length / 18 | 0);
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < n; i++) {
+          const beat = wall * 1.3 + i / n * 7;
+          const d = dots[((i * 7919 + (beat | 0) * 104729) % dots.length)];
+          ctx.globalAlpha = fade * Math.sin((beat % 1) * Math.PI) * .85;
+          glyph(ctx, CREAM, 5, d.tx, d.ty, d.size * 1.5);
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+  }
+
+  /* ---------- fireworks ---------- */
+  /* Every spark is a streak of characters along its path: '.' near the centre, a bright
+     mark at the tip. Paths are worked out once per burst, so any moment can be drawn
+     directly and nothing piles up. */
+  const STEPS = 28;                       // samples along each path
+  let shows = [], cues = [], nextCue = 0, nextCalm = 0;
+  const small = () => Math.min(W, H) < 600;
+
+  /* flash of light: one soft radial sprite per colour */
+  let flashes = [];
+  function makeFlashes() {
+    flashes = COLOURS.map(colour => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const light = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      light.addColorStop(0, colour);
+      light.addColorStop(.35, colour + '55');
+      light.addColorStop(1, colour + '00');
+      g.fillStyle = light;
+      g.fillRect(0, 0, 128, 128);
+      return c;
+    });
+  }
+
+  /* The flower heads, as an ellipse inside the clip. */
+  function flowerDistance(x, y, grow) {
+    const v = L.v;
+    const dx = (x - v.x - v.w * .5) / (v.w * .40 + grow), dy = (y - v.y - v.h * .41) / (v.h * .28 + grow);
+    return dx * dx + dy * dy;
+  }
+
+  /* Choose an open piece of sky, well away from the bursts already there. */
+  function skyPoint(radius, boom) {
+    const v = L.v, w = L.words;
+    const phone = v.w > W * .9;              // no sky beside the bouquet
+    const margin = Math.min(radius * .8, v.w * .25);
+    let best = null, bestScore = -1;
+    for (let i = 0; i < 24; i++) {
+      let x = between(W * .07, W * .93), y = between(H * .06, H * .92);
+      const zone = rand(), pick = rand();
+      if (phone) {
+        // little open sky here: above the flowers, or in the dark below the ribbon
+        x = between(-W * .02, W * 1.02);
+        const words = boom > T_WORDS - 1;           // then keep bursts clear of the letters
+        const below = zone < (words ? .6 : .3);
+        y = below ? between(v.y + v.h * .86, H * .95) : between(0, words ? w.y + w.h * .1 : v.y + v.h * .12);
+      } else if (flowerDistance(x, y, margin) < 1) continue;
+      let near = Math.min(W, H);
+      for (const s of shows) {
+        if (Math.abs(s.boom - boom) < 2.2) near = Math.min(near, Math.hypot(s.x - x, s.y - y));
+      }
+      let score = near * (.75 + .5 * pick);
+      if (!phone && y > H * .7) score *= .7;                    // mostly the sky
+      if (boom > T_WORDS - .6 && Math.abs(x - w.x) < w.w * .5 && y > w.y && y < w.y + w.h) score *= .35;
+      if (score > bestScore) { bestScore = score; best = { x, y }; }
+    }
+    return best || { x: rand() < .5 ? W * .08 : W * .92, y: H * between(.06, .2) };
+  }
+
+  /* One streak: thrown at speed, slowed by drag, pulled down by gravity. */
+  function streak(x, y, angle, reach, o) {
+    const k = o.drag;
+    const vx = Math.cos(angle) * reach * k * o.ex, vy = Math.sin(angle) * reach * k * o.ey;
+    const px = new Float32Array(STEPS + 1), py = new Float32Array(STEPS + 1), run = new Float32Array(STEPS + 1);
+    for (let i = 0; i <= STEPS; i++) {
+      const a = o.life * Math.pow(i / STEPS, 1.7), f = (1 - Math.exp(-k * a)) / k;
+      // tilted rings turn their velocity
+      px[i] = x + (vx * o.cos - vy * o.sin) * f;
+      py[i] = y + (vx * o.sin + vy * o.cos) * f + o.gravity * (a - f) / k;
+      if (i) run[i] = run[i - 1] + Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]);
+    }
+    return { px, py, run };
+  }
+
+  /* A shell of streaks sharing colour, length and timing. */
+  function shell(x, y, radius, count, o) {
+    const list = [], turn = rand() * 6.283;
+    for (let i = 0; i < count; i++) {
+      const angle = turn + (i + between(-.22, .22)) / count * 6.283;
+      const line = streak(x, y, angle, radius * o.speed * between(1 - o.scatter, 1 + o.scatter), o);
+      line.tip = 5 + (rand() * 4 | 0);
+      line.phase = rand() * 6.283;
+      line.stretch = between(.92, 1.09);        // so the characters do not line up in rings
+      list.push(line);
+    }
+    return { list, colour: o.colour, length: o.length, inner: o.inner * radius, spacing: radius * o.spacing, size: o.size };
+  }
+
+  function makeBurst(s) {
+    const { x, y, radius, type } = s;
+    const phone = small();
+    const n = full => Math.max(10, Math.round(full * (phone ? .9 : 1) * clamp(radius / (Math.min(W, H) * .22), .8, 1.1)));
+    const size = clamp(radius * .15, 11.5, 27);
+    const base = { drag: 2.6, gravity: radius * .26, life: between(3, 3.5), ex: 1, ey: 1, cos: 1, sin: 0,
+                   speed: 1, scatter: .07, length: 7, spacing: .11, inner: .22, size };
+    s.life = base.life;
+    s.shells = [];
+    const add = (count, extra) => s.shells.push(shell(x, y, radius, n(count), Object.assign({}, base, extra)));
+
+    if (type === 'willow') {
+      s.life = 3.6;
+      add(34, { drag: 1.5, gravity: radius * .5, life: s.life, length: 12, spacing: .1, scatter: .12, colour: s.c1, inner: .14 });
+      add(12, { drag: 1.5, gravity: radius * .5, life: s.life, length: 7, speed: .55, colour: CREAM, size: size * .8, inner: .1 });
+    } else if (type === 'ring') {
+      const tilt = between(-.7, .7);
+      add(30, { ey: between(.55, .75), cos: Math.cos(tilt), sin: Math.sin(tilt), scatter: 0, length: 4, colour: s.c1, speed: 1.08 });
+      add(16, { speed: .5, length: 5, colour: s.c2, size: size * .85, inner: .1 });
+    } else {                                     // peony, and crackle
+      add(29, { colour: s.c1 });
+      add(13, { speed: .55, length: 4, colour: s.c2, size: size * .82, inner: .12 });
+    }
+  }
+
+  function launch(cue) {
+    const radius = Math.min(W, H) * (small() ? .235 : .25) * cue.scale;
+    const p = cue.at || skyPoint(radius, cue.boom);
+    const s = { x: p.x, y: p.y, radius, type: cue.type, c1: cue.c1, c2: cue.c2, boom: cue.boom, rise: cue.boom - t,
+                sx: p.x + between(-.06, .06) * W, sy: Math.min(H + 20, p.y + H * between(.26, .36)), life: 0, shells: [] };
+    if (cue.type === 'seed') s.life = .4;        // the words take over from here
+    else makeBurst(s);
+    shows.push(s);
+  }
+
+  const PAIRS = [[PINK, CREAM], [CORAL, BLUSH], [BLUSH, WINE], [CREAM, PINK], [WINE, BLUSH], [PINK, GOLD]];
+  function cue(boom, scale, type, pair, at) {
+    const [c1, c2] = type === 'willow' ? [GOLD, CREAM] : PAIRS[pair % PAIRS.length];
+    cues.push({ boom, scale, type, c1, c2, at });
+  }
+  const MIX = ['peony', 'peony', 'willow', 'crackle', 'peony', 'ring', 'crackle', 'peony', 'willow'];
+
+  function buildCues() {
+    cues = [];
+    // one at a time, medium
+    [[6, 'peony', 0], [7.6, 'peony', 1], [9.2, 'crackle', 3], [10.8, 'peony', 4], [12.1, 'ring', 5]]
+      .forEach(([boom, type, pair]) => cue(boom, .74, type, pair));
+    // overlapping
+    for (let i = 0, boom = 12.9; boom < 15.9; i++, boom += .58) cue(boom, between(.82, .98), MIX[i % MIX.length], i + 2);
+    // the rockets that turn into the words
+    origins.forEach((o, i) => cues.push({ boom: T_WORDS + (i % 4) * .03, scale: .5, type: 'seed', c1: CREAM, c2: PINK, at: o }));
+    // finale
+    const gap = small() ? .56 : .42;
+    for (let i = 0, boom = 16; boom < 20.2; i++, boom += gap) cue(boom, between(.85, 1.05), MIX[(i + 2) % MIX.length], i);
+    cues.sort((a, b) => a.boom - b.boom);
+    nextCue = 0;
+    nextCalm = 20.6;
+  }
+
+  /* Bring the list of rockets and bursts up to time t. */
+  function stepFireworks() {
+    while (nextCalm - 1 <= t) {                    // a gentle show for as long as the page is open
+      cue(nextCalm, between(.68, .92), MIX[rand() * MIX.length | 0], rand() * 6 | 0);
+      nextCalm += between(1.05, 1.45);
+    }
+    while (nextCue < cues.length && cues[nextCue].boom - .9 <= t) launch(cues[nextCue++]);
+    shows = shows.filter(s => t - s.boom < s.life);
+    if (cues.length > 80) { cues.splice(0, 40); nextCue -= 40; }
+  }
+
+  /* Sparks never cover the flower heads, and stay dim behind the words. */
+  function shade(x, y) {
+    const q = flowerDistance(x, y, 0);
+    if (q < 1) return 0;
+    let alpha = q < 1.6 ? (q - 1) / .6 : 1;
+    const v = L.v, w = L.words;
+    if (y > v.y + v.h * .6 && y < v.y + v.h && Math.abs(x - v.x - v.w * .5) < v.w * .24) alpha *= .2;
+    if (t > T_WORDS - .4 && Math.abs(x - w.x) < w.w * .52 && y > w.y - 6 && y < w.y + w.h + 6) alpha *= .16;
+    return alpha;
+  }
+
+  function mark(colour, index, x, y, size, alpha) {
+    if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
+    alpha *= shade(x, y);
+    if (alpha < .1) return;
+    ctx.globalAlpha = alpha;
+    glyph(ctx, colour, index, x, y, size);
+  }
+
+  const TAIL = [4, 3, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];   // + = - : .
+  function drawShell(sh, s, a) {
+    const u = a / s.life;
+    const fade = u < .68 ? 1 : 1 - (u - .68) / .32;
+    const eaten = clamp((u - .3) / .62, 0, 1);     // the streak burns out from the centre
+    const gone = s.type === 'willow' ? eaten * .6 : eaten * .93;
+    const at = Math.pow(u, 1 / 1.7) * STEPS;
+    const i0 = Math.min(STEPS - 1, at | 0), f0 = at - i0;
+    const light = sh.colour + COLOURS.length / 2;
+    for (let i = 0; i < sh.list.length; i++) {
+      const line = sh.list[i];
+      const { px, py, run } = line;
+      const tipRun = run[i0] + (run[i0 + 1] - run[i0]) * f0;
+      const tailRun = Math.max(sh.inner, tipRun * gone);
+      // a newborn burst is small: fewer, finer characters, so it never clots
+      const grown = clamp(tipRun / (s.radius * .65), 0, 1);
+      if (grown < .55 && i % 2) continue;
+      const scale = .35 + .65 * grown;
+      let j = i0 + 1;
+      for (let n = 0; n <= sh.length; n++) {
+        const d = tipRun - n * sh.spacing * line.stretch;
+        if (n && d < tailRun) break;
+        while (j > 1 && run[j - 1] > d) j--;
+        const span = run[j] - run[j - 1];
+        const f = span > 0 ? clamp((d - run[j - 1]) / span, 0, 1) : 0;
+        const x = px[j - 1] + (px[j] - px[j - 1]) * f, y = py[j - 1] + (py[j] - py[j - 1]) * f;
+        const back = n / (sh.length + 1);
+        const twinkle = n === 0 && u > .5 ? .6 + .4 * Math.sin(a * 22 + line.phase) : 1;
+        mark(n ? sh.colour : light, n ? TAIL[n - 1] : line.tip, x, y,
+             scale * sh.size * (n ? .95 - .45 * back : 1.1), fade * twinkle * (1 - .5 * back));
+        if (n === 0 && s.type === 'crackle' && a > 1 && sh.length > 5) {
+          // the tips pop into little stars
+          const beat = a * 13 + line.phase * 3 | 0;
+          for (let c = 0; c < 3; c++) {
+            const h = Math.sin((beat + c * 17) * 12.9898 + line.phase) * 43758.5453;
+            const q = h - Math.floor(h);
+            if (q < .35) continue;
+            const turn = q * 40 + c * 2.1, far = sh.size * (.5 + q);
+            mark(c ? CREAM + COLOURS.length / 2 : GOLD, 5, x + Math.cos(turn) * far, y + Math.sin(turn) * far,
+                 sh.size * .7, fade * q);
+          }
+        }
+      }
+    }
+  }
+
+  function drawRocket(s) {
+    const u = clamp(1 - (s.boom - t) / s.rise, 0, 1);
+    const e = 1 - (1 - u) * (1 - u);
+    const dx = s.x - s.sx, dy = s.y - s.sy, long = Math.hypot(dx, dy) || 1;
+    const size = clamp(Math.min(W, H) * .034, 13, 20);
+    const gone = long * e;
+    for (let n = 0; n < 10; n++) {
+      const d = gone - n * size * .72;
+      if (d < 0) break;
+      const sway = Math.sin(d * .09 + s.x) * n * .25;
+      mark(n ? (n < 4 ? GOLD : s.c1) : CREAM + COLOURS.length / 2, n ? TAIL[n - 1] : 8,
+           s.sx + dx * d / long + sway, s.sy + dy * d / long, size * (1 - n * .05), 1 - n * .085);
+    }
+  }
+
+  function drawFireworks() {
+    for (const s of shows) {                      // the flashes sit underneath
+      const a = t - s.boom;
+      if (a < 0 || a > .5) continue;
+      const r = s.radius * (.8 + a);
+      ctx.globalAlpha = .26 * (1 - a / .5) * Math.max(.12, shade(s.x, s.y));
+      ctx.drawImage(flashes[s.c1], s.x - r, s.y - r, r * 2, r * 2);
+    }
+    for (const s of shows) {
+      const a = t - s.boom;
+      if (a < 0) { drawRocket(s); continue; }
+      for (const sh of s.shells) drawShell(sh, s, a);
+      if (a < .9 && s.shells.length) {            // sparkling heart
+        for (let i = 0; i < 7; i++) {
+          const turn = i * 2.4 + s.x, far = s.radius * (.04 + .024 * i) * (.6 + a);
+          mark(CREAM + COLOURS.length / 2, i < 5 ? 4 : 0, s.x + Math.cos(turn) * far, s.y + Math.sin(turn) * far,
+               clamp(s.radius * .09, 8, 15), (1 - a / .9) * (.6 + .4 * Math.sin(a * 30 + i)));
+        }
+      }
+    }
+  }
+
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, W, H);
+    drawStars();
+    if (running) {
+      drawFireworks();
+      drawWords();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- video ---------- */
+  function whenShowing(video, fn) {
+    let done = false;
+    const once = () => { if (!done) { done = true; fn(); } };
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(once);
+    // backup, for browsers that report no frames on a still-invisible video
+    video.addEventListener('playing', () => setTimeout(once, 250), { once: true });
+  }
+  function videoGaveUp() {
+    videoFailed = true;
+    still.src = 'end.jpg';
+    grow.classList.remove('on');
+    loop.classList.remove('on');
+    grow.pause(); loop.pause();
+  }
+  function play(video, onRefused) {
+    const promise = video.play();
+    if (promise) promise.catch(err => {
+      if (err && err.name === 'AbortError') return;   // interrupted by our own pause or seek
+      onRefused();
+    });
+  }
+  function playGrow() {
+    if (videoFailed) return;
+    whenShowing(grow, () => { if (running && !videoFailed) grow.classList.add('on'); });
+    play(grow, videoGaveUp);
+  }
+  function startLoop() {
+    if (loopStarted || !loopReady || videoFailed || loopFailed) return;
+    loopStarted = true;
+    // The first clip stays visible underneath until the loop has a frame up.
+    whenShowing(loop, () => { if (loopStarted && !videoFailed) loop.classList.add('on'); });
+    play(loop, () => { loopFailed = true; });
+  }
+
+  async function load(video, name, onBytes, patience = 15000) {
+    const direct = () => {
+      video.onerror = () => { if (video === grow) videoGaveUp(); else loopFailed = true; };
+      video.src = name;
+      video.load();
+    };
+    let stall = 0;
+    try {
+      const abort = new AbortController();
+      const watch = () => { clearTimeout(stall); stall = setTimeout(() => abort.abort(), patience); };
+      watch();
+      const response = await fetch(name, { signal: abort.signal });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const total = Number(response.headers.get('Content-Length')) || 0;
+      let got = 0, blob;
+      if (response.body && response.body.getReader) {
+        const reader = response.body.getReader(), parts = [];
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          watch();
+          parts.push(value);
+          got += value.length;
+          onBytes(got, total);
+        }
+        blob = new Blob(parts, { type: 'video/mp4' });
+      } else {
+        blob = await response.blob();
+        onBytes(blob.size, blob.size);
+      }
+      clearTimeout(stall);
+      video.onerror = direct;              // blob refused: try the plain file
+      video.src = URL.createObjectURL(blob);
+      video.load();
+    } catch (err) {
+      clearTimeout(stall);
+      direct();
+    }
+  }
+
+  /* ---------- the show ---------- */
+  function setNote(on) {
+    if (on === note.classList.contains('on')) return;
+    note.style.animationDelay = on ? -Math.max(0, t - T_NOTE) + 's' : '';
+    note.classList.toggle('on', on);
+    string.classList.toggle('on', on);
+  }
+  function syncPage() {
+    setNote(running && t >= T_NOTE);
+    againButton.hidden = !(running && t >= T_AGAIN) || reduced.matches;
+  }
+  function reset() {
+    seed = 20270101;
+    shows = [];
+    loopStarted = false;
+    lastVideoTime = -1;
+    loop.classList.remove('on');
+    loop.pause();
+    setNote(false);
+    buildCues();
+  }
+  function closedState() {
+    running = false;
+    t = 0;
+    reset();
+    grow.pause();
+    grow.classList.remove('on');
+    if (!videoFailed) still.src = 'start.jpg';
+    openButton.hidden = false;
+    againButton.hidden = true;
+  }
+  function start() {
+    running = true;
+    t = 0;
+    reset();
+    openButton.hidden = true;
+    loadBox.hidden = true;
+    againButton.hidden = true;
+    if (!videoFailed) {
+      still.src = 'start.jpg';
+      try { grow.currentTime = 0; loop.currentTime = 0; } catch (e) {}
+      playGrow();
+      // unlock the second clip while we still have the tap
+      const p = loop.play();
+      if (p) p.then(() => { if (!loopStarted) loop.pause(); }).catch(() => {});
+    }
+  }
+
+  window.seekShow = function (seconds) {
+    if (reduced.matches) return;
+    const goal = Math.max(0, Number(seconds) || 0);
+    if (goal === 0) { closedState(); draw(); return; }
+    running = true;
+    reset();
+    openButton.hidden = true;
+    loadBox.hidden = true;
+    for (t = 0; t < goal; t += 1 / 30) stepFireworks();     // same launches, same places
+    t = goal;
+    stepFireworks();
+    if (!videoFailed) {
+      still.src = goal >= GROW ? 'end.jpg' : 'start.jpg';
+      if (goal < GROW) {
+        grow.classList.remove('on');
+        grow.currentTime = goal;
+        playGrow();
+      } else {
+        grow.pause();
+        grow.classList.remove('on');
+        loop.currentTime = (goal - GROW) % LOOP;
+        startLoop();
+      }
+    }
+    syncPage();
+    draw();
+  };
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = clamp((now - last) / 1000, 0, .05);
+    last = now;
+    try {
+      wall += dt;
+      if (running) {
+        t += dt;
+        if (!videoFailed && t < GROW + 1 && !grow.paused && !grow.seeking) {
+          const at = grow.currentTime;                 // keep in step with the clip
+          if (at !== lastVideoTime && at < GROW && Math.abs(at - t) > .12) t = at;
+          lastVideoTime = at;
+        }
+        if (t >= GROW - .05 || grow.ended) startLoop();
+        stepFireworks();
+        syncPage();
+      }
+      draw();
+    } catch (err) {
+      cancelAnimationFrame(raf);
+      document.body.classList.remove('live');      // fall back to the finished page
+      throw err;
+    }
+  }
+  function wake() {
+    cancelAnimationFrame(raf);
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+
+  /* reduced motion: the finished picture, at once */
+  function finishedStill() {
+    cancelAnimationFrame(raf);
+    running = true;
+    t = 60;
+    shows = [];
+    videoGaveUp();
+    openButton.hidden = true;
+    loadBox.hidden = true;
+    againButton.hidden = true;
+    setNote(true);
+    draw();
+  }
+
+  function boot() {
+    grow.muted = loop.muted = true;
+    makeSprites();
+    layout();
+    document.body.classList.add('live');
+
+    const fonts = document.createElement('link');
+    fonts.rel = 'stylesheet';
+    fonts.href = 'https://fonts.googleapis.com/css2?family=Cascadia+Mono:wght@400;700&display=swap';
+    fonts.onload = () => {
+      if (!document.fonts) return;
+      Promise.all([document.fonts.load('700 40px "Cascadia Mono"'), document.fonts.load('400 16px "Cascadia Mono"')])
+        .then(() => { makeSprites(); layout(); if (reduced.matches) draw(); })
+        .catch(() => {});
+    };
+    document.head.appendChild(fonts);
+
+    window.addEventListener('resize', () => { layout(); draw(); });
+    openButton.addEventListener('click', start);
+    againButton.addEventListener('click', () => { start(); againButton.blur(); });
+    document.addEventListener('visibilitychange', () => {
+      if (reduced.matches) return;
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        grow.pause(); loop.pause();
+      } else {
+        if (running && !videoFailed) {
+          if (loopStarted) play(loop, () => { loopFailed = true; });
+          else if (!grow.ended) play(grow, videoGaveUp);
+        }
+        wake();
+      }
+    });
+    const onPreference = () => {
+      if (reduced.matches) finishedStill();
+      else { videoFailed = false; closedState(); wake(); }
+    };
+    if (reduced.addEventListener) reduced.addEventListener('change', onPreference);
+
+    if (reduced.matches) { finishedStill(); return; }
+
+    still.onerror = () => { still.style.visibility = 'hidden'; };
+    still.onload = () => { still.style.visibility = ''; };
+    closedState();
+    wake();
+
+    const progress = (got, total) => {
+      fill.style.width = total ? Math.min(100, got / total * 100) + '%' : '0';
+      bytes.textContent = (got / 1048576).toFixed(1) + (total ? ' / ' + (total / 1048576).toFixed(1) : '') + ' MB';
+    };
+    const ready = () => {
+      openButton.disabled = false;
+      loadBox.hidden = true;
+    };
+    // The first clip is enough to open; the loop follows in the background.
+    load(grow, 'peony-grow.mp4', progress).then(ready, ready).then(() =>
+      load(loop, 'peony-loop.mp4', () => {}, 90000)).then(() => { loopReady = true; });
+  }
+
+  boot();
+}
+</script>
+</body>
+</html>
