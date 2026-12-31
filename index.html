@@ -143,7 +143,7 @@
   /* ---------- settings ---------- */
   const ASPECT = 864 / 1040;          // shape of the clips
   const GROW = 15, LOOP = 6;          // clip lengths, seconds
-  const T_WORDS = 16.2, T_NOTE = 20, T_NAME = T_NOTE + 5, T_AGAIN = 22;
+  const T_WORDS = 16.2, T_NOTE = 20, T_NAME = T_NOTE + 10, T_AGAIN = 22;
   const COLOURS = ['#ff4fa3', '#ff7a66', '#ffb8c6', '#fff0d4', '#d92b55', '#ffc75e'];
   const PINK = 0, CORAL = 1, BLUSH = 2, CREAM = 3, WINE = 4, GOLD = 5;
   const GLYPHS = '.:-=+*#%@';
@@ -769,7 +769,7 @@
     note.classList.toggle('on', on);
     string.classList.toggle('on', on);
   }
-  /* five seconds after the tag arrives, its message turns into the name */
+  /* ten seconds after the tag arrives, its message turns into the name */
   function setName(on) {
     const b = note.querySelector('b');
     if (on === b.classList.contains('name')) return;
@@ -888,7 +888,7 @@
     loadBox.hidden = true;
     againButton.hidden = true;
     setNote(true);
-    setTimeout(() => setName(true), 5000);
+    setTimeout(() => setName(true), 10000);
     draw();
   }
 
