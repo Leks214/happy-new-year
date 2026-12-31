@@ -90,7 +90,9 @@
     content: ""; position: absolute; left: 8%; top: 50%; width: 9px; height: 9px; margin: -5px 0 0 -4px;
     border-radius: 50%; background: #14040c; box-shadow: 0 0 0 2px #c9a46a;
   }
-  #note b { font-size: 42px; line-height: 1.1; font-weight: 700; }
+  #note b { font-size: var(--big, 42px); line-height: 1.1; font-weight: 700; }
+  #note b.name { font-size: calc(var(--big, 42px) * .77); line-height: 1.43; animation: name .8s ease-out both; }
+  @keyframes name { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
   #note span { font-size: 15px; white-space: pre; }
   @keyframes swing {
     0%   { opacity: 0; transform: translate(46px, -30px) rotate(38deg); }
@@ -114,7 +116,7 @@
   @keyframes late { from { opacity: 0; } to { opacity: 1; } }
 
   @media (prefers-reduced-motion: reduce) {
-    #note.on { animation: none; }
+    #note.on, #note b.name { animation: none; }
     #string { transition: none; }
   }
 </style>
@@ -141,7 +143,7 @@
   /* ---------- settings ---------- */
   const ASPECT = 864 / 1040;          // shape of the clips
   const GROW = 15, LOOP = 6;          // clip lengths, seconds
-  const T_WORDS = 16.2, T_NOTE = 20, T_AGAIN = 22;
+  const T_WORDS = 16.2, T_NOTE = 20, T_NAME = T_NOTE + 5, T_AGAIN = 22;
   const COLOURS = ['#ff4fa3', '#ff7a66', '#ffb8c6', '#fff0d4', '#d92b55', '#ffc75e'];
   const PINK = 0, CORAL = 1, BLUSH = 2, CREAM = 3, WINE = 4, GOLD = 5;
   const GLYPHS = '.:-=+*#%@';
@@ -273,7 +275,7 @@
 
     Object.assign($('bouquet').style, { left: v.x + 'px', top: v.y + 'px', width: v.w + 'px', height: v.h + 'px' });
     Object.assign(note.style, { left: tag.x + 'px', top: tag.y + 'px', width: nw + 'px', height: nh + 'px' });
-    note.querySelector('b').style.fontSize = Math.round(nh * .43) + 'px';
+    note.style.setProperty('--big', Math.round(nh * .43) + 'px');
     note.querySelector('span').style.fontSize = Math.max(12, Math.round(nh * .15)) + 'px';
     againButton.style.left = again.left != null ? again.left + 'px' : 'auto';
     againButton.style.right = again.right != null ? again.right + 'px' : 'auto';
@@ -767,8 +769,16 @@
     note.classList.toggle('on', on);
     string.classList.toggle('on', on);
   }
+  /* five seconds after the tag arrives, its message turns into the name */
+  function setName(on) {
+    const b = note.querySelector('b');
+    if (on === b.classList.contains('name')) return;
+    b.textContent = on ? 'Paola' : '.0.';
+    b.classList.toggle('name', on);
+  }
   function syncPage() {
     setNote(running && t >= T_NOTE);
+    setName(running && t >= T_NAME);
     againButton.hidden = !(running && t >= T_AGAIN) || reduced.matches;
   }
   function reset() {
@@ -779,6 +789,7 @@
     loop.classList.remove('on');
     loop.pause();
     setNote(false);
+    setName(false);
     buildCues();
   }
   function closedState() {
@@ -877,6 +888,7 @@
     loadBox.hidden = true;
     againButton.hidden = true;
     setNote(true);
+    setTimeout(() => setName(true), 5000);
     draw();
   }
 
